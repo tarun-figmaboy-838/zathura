@@ -155,6 +155,7 @@ export class AsteroidField {
       const r = this.r;
       rock.alive = true;
       rock.fragment = fragment;
+      rock.bonus = false;
       rock.respawnAt = 0;
       rock.pos.copy(pos);
       if (vel) rock.vel.copy(vel); else rock.vel.set(gauss(r), gauss(r) * 0.4, gauss(r)).multiplyScalar(1.5);

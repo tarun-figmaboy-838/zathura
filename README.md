@@ -7,10 +7,12 @@ and the title and button art designed in Figma.
 
 The game opens on the bridge of your gunship, looking out through the windshield. Press Play and the
 camera leaves the cockpit to watch the ship released from the Haven-9 station, then it dives into a black
-hole. On the far side there are **12 levels**, taken from *Angle Hunt* (angle-game.vercel.app): before
-every level the ship makes a short playable journey through an asteroid belt and flies through the
-level's gate. There are five gates, one per level in turn (the Warden's level ends at the red broken
-planet), each coloured for its sector and each open in the middle so it never hides the rocks:
+hole. On the far side there are **4 levels and the Warden: 9 angle questions in all** (one per level,
+five for the Warden), taken from *Angle Hunt* (angle-game.vercel.app). Before every level the ship
+flies a playable journey of about half a minute (25–32 s) through an asteroid belt and through the
+level's gate. There are five gates: the broken planet, the station and the cave for levels 1-3, the
+ringed giant or the wreck for level 4 (it varies by run), and the red broken planet for the Warden;
+each is coloured for its sector and open in the middle so it never hides the rocks:
 1. **Broken planet**: fly into the jagged, mountain-like crack of a planet split in two (dark crust,
    glowing veins, a molten core; `src/world/brokenPlanet.js`).
 2. **Space station**: through the docking tunnel of a turning ring station, past soft guide lights
@@ -30,8 +32,14 @@ the cave, wings tilted to the rings' slant with a dip through the gap, on its ot
 wreck's ribs; then it levels out. When you steer it banks into the turn. On the journey, asteroids are moving obstacles in the flight path, each timed to be on
 your line just as you get there, tumbling as they come: a rock sweeping in from the side and across
 your path, two rocks crossing from opposite sides one after the other, a boulder drifting onto your
-line, or (from level 2) a rock wall with one gap that slides sideways so the gap moves; plus some
-space junk. Later levels move faster. They are light stone with a soft warm rim so they read against the calm, sparse sky
+line, or (from level 2) a rock wall with one gap that slides sideways so the gap moves; a meteor
+shower (a stream of small quick rocks sweeping across the lane, one hit each); plus some space junk.
+The journey comes in rushes of rocks (7 s) with short breathers between (3 s), getting quicker toward
+the gate and on later levels. In the breathers a bonus crystal may drift by just off your line, an
+icy rock with a cyan glow: shoot it or fly into it for 150 points, and the cannon runs cool and twice
+as fast for 6 s (the sight turns cyan). Rocks broken in a row without a crash chime a step higher
+each time (sound only). Now and then a shooting star streaks across the far sky and burns out
+(`src/world/shootingStars.js`), scenery only, never during battles. They are light stone with a soft warm rim so they read against the calm, sparse sky
 without glaring, and they grow in rather than pop up; a rock about to hit the ship glows red (the
 two soonest only; steer away and the glow goes). No rings or markers are drawn round rocks. Fly round them or shoot them; the far belt
 beside the lane is dim scenery only. Rock and junk crashes cost shield and hull but can never destroy the
@@ -39,8 +47,9 @@ ship (the hull stops at 15%), and the ship is repaired as it flies through the g
 battles decide a level. Along the way a few satellites and small outposts drift by off to the
 sides, and now and then a friendly UFO flies alongside for a few seconds: the little green alien in
 its dome waves and says hello ("Hey!", "Nice ship!"), then zips off with a goodbye. They cannot be
-shot or locked onto (`src/world/props.js`). The levels come in three sectors of four; each sector ends with a meteor field and a
-quick look at the stars earned. After the third sector comes the boss, the
+shot or locked onto (`src/world/props.js`). The levels come in two sectors of two (straight-line
+angles, then opposite angles); each sector ends with a meteor field (16, then 20 meteors). After the
+second sector comes the boss, the
 Warden: a monster of a virus drone (still a machine), drawn big: a dark armoured ball of blade spikes
 with glowing red seams, two swept-back horns, one huge red eye with a slit pupil under angry brows
 (its core) and four small spider eyes, a toothed maw that chomps, four claw arms, and four big
@@ -71,11 +80,11 @@ jump, the portal implodes behind it, and the victory screen rates the run out of
 
 Each level is one virus drone, a robot shaped like a virus, so students only ever destroy machines,
 never anything alive. Each sector brings a new kind, with its own look, colour, names, lines and voice (`src/enemies/droneKinds.js`): the spiked **virus drone**
-with one glowing eye (levels 1-4), the six-legged **Phage** with a gem head (levels 5-8), and the
-**Swarm**, three little drones circling a hub that talk as "we" (mastery 1-4). It flies in,
+with one glowing eye (levels 1-2), the six-legged **Phage** with a gem head (level 3), and the
+**Swarm**, three little drones circling a hub that talk as "we" (level 4). It flies in,
 holds position and keeps firing short bursts at you. The old raider ships with alien pilots and the Warden's
 carrier are kept as a draft: set `ENEMY_LOOK` in `src/enemies/look.js` to `'ship'` to bring them back. Every
-question has a time limit (25 s on L1, easing down to 15 s; 18 s for the Warden): if it runs out, the drone
+question has a time limit (25 s on L1, easing down to about 21 s on L4; 18 s for the Warden): if it runs out, the drone
 destroys your ship and you retry the level. A radar ring is drawn around your ship in thin, crisp
 lines (the stars and glow dim during battles so it reads clearly). No timer is shown; in the last
 seconds the clock ticks and the screen edge pulses red, then the drone fires: a bright beam shows where your
@@ -97,11 +106,11 @@ the game-over card quietly shows the rule to remember.
 
 | Levels | Rules (Angle Hunt) |
 |---|---|
-| L1–L8 | Hand-made: linear pairs (angles on a straight line add up to 180°) and vertically opposite angles (equal) |
-| M1–M4 | Mastery: the same two rules with new random angles every run |
-| Warden | Its 4 turrets, then its core (3 hits); every target is a mastery question |
+| L1–L2 | Hand-made linear pairs: angles on a straight line add up to 180° (76° → x = 104°, 118° → x = 62°) |
+| L3–L4 | Hand-made vertically opposite angles: they are equal (68°, 113°) |
+| Warden | 5 questions: its 4 turrets, then its core (1 hit); every target is a mastery question (either rule, new random angles every run) |
 
-Stars are counted every 4 levels (every target hit on the first try = 3, at least 60% = 2, otherwise
+Stars are counted per sector (every target hit on the first try = 3, at least 60% = 2, otherwise
 1) but only shown at the end: the victory screen rates the whole run out of 3 stars.
 
 ## Voice-over
@@ -143,7 +152,7 @@ leaves out the Blender scripts and local launchers.
 
 Add `?dev=1` to the address (for example `http://localhost:8765/?dev=1`) and a small **DEV** button
 appears at the top left. It opens a panel that jumps straight to any screen: the title, the start of
-the game, any level's journey or battle (L1–M4 and the boss), a sector's meteor field, the victory or
+the game, any level's journey or battle (L1–L4 and the boss), a sector's meteor field, the victory or
 game-over screen, and replays or skips the tutorial (`src/ui/devPanel.js`). Without `?dev=1` players
 never see it.
 

@@ -99,6 +99,7 @@ export class Hud {
     this.el.crosshair.style.display = ctx.hideAim ? 'none' : '';
     this.el.crosshair.style.transform = `translate(${ctx.crosshair.x}px, ${ctx.crosshair.y}px)`;
     this.el.crosshair.classList.toggle('locked', !!ctx.locked);
+    this.el.crosshair.classList.toggle('rapid', !!ctx.rapid);
     const mv = ctx.showMarker && toScreen(ctx.markerPoint, s);
     this.el.marker.style.display = mv ? 'block' : 'none';
     if (mv) this.el.marker.style.transform = `translate(${s.x}px, ${s.y}px) rotate(45deg)`;

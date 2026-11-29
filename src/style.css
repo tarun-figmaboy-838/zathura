@@ -66,6 +66,7 @@ body.warping #hud, body.warping #controls { opacity: 0; }
 #crosshair { position: absolute; left: 0; top: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; --c: rgba(255, 255, 255, 0.92); }
 #crosshair.locked { --c: #ffc83a; }
 #crosshair.danger { --c: #ff4a3a; }
+#crosshair.rapid:not(.locked):not(.danger) { --c: #4fdcff; }   /* a bonus crystal: the cannon runs fast */
 #crosshair .sight { position: absolute; left: -6px; top: -6px; width: 42px; height: 42px; overflow: visible; transition: transform 0.18s var(--spring); }
 #crosshair .sight * { fill: none; stroke-linecap: round; }
 #crosshair .sight .ink * { stroke: rgba(6, 10, 28, 0.62); stroke-width: 8.5; }

@@ -1,7 +1,7 @@
 import { rand } from '../core/math.js';
 
-// The levels come from Angle Hunt (angle-game.vercel.app): eight hand-made levels, then four
-// "mastery" levels built the same way. Every level is one target: a known angle, a rule and four
+// The levels come from Angle Hunt (angle-game.vercel.app): four of its hand-made levels (the Warden
+// asks "mastery" questions built the same way). Every level is one target: a known angle, a rule and four
 // answers (the right one plus Angle Hunt's traps: the known angle itself, 180°, 360° − answer,
 // ±20°, double the known angle). Every wrong answer is at least MISS° from the right one: the raider
 // is about 8–10° wide as seen from the cannon, so a wrong shot always visibly misses it.
@@ -50,25 +50,31 @@ export function masteryLevel(r = Math.random) {
 // the answer of a level: the angle the cannon must turn from its line onto the target
 export const answerOf = (lv) => (lv.rule === 'linear' ? 180 - lv.known : lv.known);
 
-// The run: 12 levels in three sectors of four, then the Warden. A short journey through the
-// asteroid belt and a portal comes before every level; each sector ends with a meteor field and
-// a short look at the stars earned.
+// The run: 4 levels in two sectors of two (the straight-line rule, then opposite angles), then the
+// Warden: 9 angle questions in all (one per level, five for the Warden). A long journey through the
+// asteroid belt to a gate comes before every level; each sector ends with a meteor field.
+//   hunt: which Angle Hunt level   kind: which drone   journey: seconds of flying to the gate
+const PLAN = [
+  { hunt: 0, group: 0, kind: 0, skill: 0, journey: 28 },   // 76° on a line      (x = 104°)
+  { hunt: 2, group: 0, kind: 0, skill: 0, journey: 30 },   // 118° on a line     (x = 62°)
+  { hunt: 1, group: 1, kind: 1, skill: 1, journey: 30 },   // 68° opposite       (x = 68°)
+  { hunt: 4, group: 1, kind: 2, skill: 2, journey: 32 },   // 113° opposite      (x = 113°)
+];
+export const BOSS_QUESTIONS = 5;   // the Warden: one per turret (four), then one for the core
 function buildLevels() {
-  const levels = [];
-  const add = (q, i, group) => levels.push({
-    ...q,
-    label: group < 2 ? `L${i + 1}` : `M${i - 7}`,
-    title: group < 2 ? `LEVEL ${i + 1}` : `MASTERY ${i - 7}`,
-    name: RULE_NAMES[q.rule],
-    group,
-    groupEnd: i % 4 === 3,
-    skill: group,
-    meteors: [8, 10, 12][group],
-    journey: i === 0 ? 15 : 12,
-  });
-  HUNT.forEach((q, i) => add(q, i, Math.floor(i / 4)));
-  for (let i = 8; i < 12; i++) add(masteryLevel(), i, 2);
-  levels.push({ label: 'BOSS', title: 'FINAL', name: 'The Warden', boss: true, group: 3, groupEnd: true, skill: 4, meteors: 0, journey: 10 });
+  const levels = PLAN.map((p, i) => ({
+    ...HUNT[p.hunt],
+    label: `L${i + 1}`,
+    title: `LEVEL ${i + 1}`,
+    name: RULE_NAMES[HUNT[p.hunt].rule],
+    group: p.group,
+    groupEnd: i % 2 === 1,
+    kind: p.kind,
+    skill: p.skill,
+    meteors: [16, 20][p.group],
+    journey: p.journey,
+  }));
+  levels.push({ label: 'BOSS', title: 'FINAL', name: 'The Warden', boss: true, group: 3, groupEnd: true, kind: 0, skill: 4, meteors: 0, journey: 25 });
   return levels;
 }
 
@@ -99,8 +105,8 @@ export class Campaign {
 
   get L() { return this.levels[this.level]; }
   get cfg() { return PHASES[this.phase]; }
-  get count() { return 4; }                               // sectors: L1–L4, L5–L8, M1–M4, the Warden
-  get total() { return this.levels.length - 1; }          // angle levels (12)
+  get count() { return 3; }                               // sectors: L1–L2, L3–L4, the Warden
+  get total() { return this.levels.length - 1; }          // angle levels (4)
   get journeyTime() { return this.L.journey ?? 7; }
   get firstOfGroup() { return this.level === 0 || this.levels[this.level - 1].group !== this.L.group; }
 

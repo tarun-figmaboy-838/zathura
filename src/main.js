@@ -6,6 +6,7 @@ import { CameraRig, topHeight, wideLayout, battleFrame, bossZoom } from './core/
 import { clamp, damp, rand, segmentPointDistSq, segOut, wrapAngle } from './core/math.js';
 import { createSky } from './world/sky.js';
 import { createStars } from './world/stars.js';
+import { ShootingStars } from './world/shootingStars.js';
 import { createSun } from './world/sun.js';
 import { createPlanet } from './world/planet.js';
 import { createBlackHole } from './world/blackhole.js';
@@ -41,7 +42,7 @@ import { DRONE_KINDS } from './enemies/droneKinds.js';
 import { makeWardenDrone } from './enemies/wardenDrone.js';
 import { Boss, TURRET_HP, CORE_HP } from './enemies/boss.js';
 import { Intro } from './game/intro.js';
-import { Campaign, masteryLevel, answerOf } from './game/campaign.js';
+import { Campaign, masteryLevel, answerOf, BOSS_QUESTIONS } from './game/campaign.js';
 import { AudioEngine } from './audio/audio.js';
 import { Hud } from './ui/hud.js';
 import { Controls } from './ui/controls.js';
@@ -114,6 +115,7 @@ const BLOOM_STRENGTH = bloom.strength;
 
 const sky = createSky(renderer, scene, SUN_DIR);
 const stars = createStars();
+const shootingStars = new ShootingStars(scene);   // now and then a meteor streaks across the far sky
 const sun = createSun(scene, SUN_DIR);
 const dust = createDust();
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -299,7 +301,7 @@ const state = {
   mode: 'title', modeT: 0, time: 0, score: 0, levelStartScore: 0, best: loadBest(),
   damage: 0, smokeT: 0, warnedHull: false, shieldHintT: 0, cannonFlash: 0, locked: null,
   finaleSpeed: 0, shipScale: 1, jumped: false, crossT: 0,
-  volley: null, timeScale: 1, bossHoldT: 0, bossSolved: 0,
+  volley: null, timeScale: 1, bossHoldT: 0, bossSolved: 0, streak: 0, rapid: 0,
   sector: { asked: 0, first: 0 }, stars: [],
 };
 const aim = new THREE.Vector3();
@@ -435,6 +437,8 @@ function clearCombat() {
   state.doom = 0;
   state.volley = null;
   state.bossSolved = 0;
+  state.streak = 0;
+  state.rapid = 0;
   state.deathCause = null;
   state.tunnel = 0;
   portalTube.alpha = 0;
@@ -649,7 +653,7 @@ function victory() {
   const best = $('v-best');
   best.textContent = newBest ? 'New best' : `Best ${state.best.toLocaleString('en-US')}`;
   best.classList.toggle('new-best', newBest);
-  // one rating for the whole run: the average of the stars earned every 4 levels
+  // one rating for the whole run: the average of the stars earned in each sector
   const groups = campaign.count;
   const total = state.stars.reduce((a, b) => a + (b || 0), 0);
   const rating = Math.max(1, Math.round(total / groups));
@@ -756,6 +760,7 @@ function onPlayerBolt(target, point, bolt) {
     audio.explosion(target.pos, 0.7);
     hud.hitMarker(true);
     addScore(25, target.pos);
+    brokeOne();
     return;
   }
   const rock = target;
@@ -767,11 +772,19 @@ function onPlayerBolt(target, point, bolt) {
   audio.explosion(rock.pos, scale * 0.6);
   hud.hitMarker(true);
   rig.addShake(Math.min(0.5, (scale * 30) / Math.max(rock.pos.distanceTo(camera.position), 20)));
-  if (rock.owner === scenery) addScore(10, rock.pos);
+  if (rock.owner === scenery) { addScore(10, rock.pos); return; }
+  if (rock.bonus) collectCrystal(rock);
   else if (!rock.fragment) {
     campaign.destroyed++;
     addScore(30 + 10 * campaign.L.group, rock.pos);
   } else addScore(10, rock.pos);
+  brokeOne();
+}
+
+// rocks and junk broken in a row without a crash: each one chimes a step higher (sound only)
+function brokeOne() {
+  state.streak = (state.streak || 0) + 1;
+  if (state.streak >= 2) audio.streak(state.streak);
 }
 
 // through the broken planet's core: a flash of its light, and the level begins
@@ -816,14 +829,18 @@ function spawnScenery(zAhead, bigOnly = false) {
 
 // Obstacles in the flight path (the lane is LANE ± BOUNDS). None of them sit still: each one moves
 // so that it is on the ship's line just as the ship gets there, tumbling as it comes. Steer round
-// them, or shoot them (a big one takes a few hits). Patterns:
+// them, or shoot them (a big one takes a few hits and breaks into pieces). Patterns:
 //   crosser:  a rock sweeps in from one side and across the ship's path
 //   scissors: two rocks from opposite sides cross the ship's line one after the other
 //   boulder:  a big rock drifts onto the ship's line and tumbles toward it
 //   wall:     a row across the lane with one gap, sliding sideways so the gap moves (from level 2)
-// plus some space junk now and then. Later levels move faster.
+//   shower:   a stream of small quick rocks sweeping across the lane, one hit each
+// plus some space junk now and then. In the breathers between rushes: a bonus crystal (see
+// spawnCrystal), or a lone slow rock or piece of junk.
 const lerpLane = (ax, k) => LANE[ax] + (k * 2 - 1) * (BOUNDS[ax] - 3);
 const pickSide = () => (Math.random() < 0.5 ? -1 : 1);
+const lineX = () => clamp(ship.position.x + rand(-4, 4), LANE.x - BOUNDS.x + 3, LANE.x + BOUNDS.x - 3);
+const lineY = () => clamp(ship.position.y + rand(-2.5, 2.5), LANE.y - BOUNDS.y + 2, LANE.y + BOUNDS.y - 2);
 // a rock that reaches (x, y) when the ship arrives, moving at (vx, vy, vz): it starts where that
 // motion brings it from (outside the lane is fine: it sweeps in)
 function movingRock(x, y, z, size, vx, vy, vz) {
@@ -832,13 +849,13 @@ function movingRock(x, y, z, size, vx, vy, vz) {
   if (r) r.spin = pickSide() * rand(0.5, 1.2) / Math.max(1, Math.sqrt(size) * 0.45);   // a visible tumble
   return r;
 }
-function spawnObstacle(z) {
+// fast: 0 .. 1, how quick and busy (later levels, and later in each journey)
+function spawnObstacle(z, fast) {
   const p = ship.position;
-  const fast = Math.min(1, campaign.level / 8);           // 0 on level 1 .. 1 by level 9
-  const lineX = () => clamp(p.x + rand(-4, 4), LANE.x - BOUNDS.x + 3, LANE.x + BOUNDS.x - 3);
-  const lineY = () => clamp(p.y + rand(-2.5, 2.5), LANE.y - BOUNDS.y + 2, LANE.y + BOUNDS.y - 2);
   const roll = Math.random();
-  if (campaign.level > 0 && roll < 0.25) {
+  if (fast > 0.15 && roll < 0.16) {
+    spawnShower(z, fast);
+  } else if (campaign.level > 0 && roll < 0.36) {
     // the wall: six rocks across with two side by side left out for the gap, all sliding together
     const gap = 1 + Math.floor(Math.random() * 3);
     const vx = pickSide() * rand(4, 6 + 3 * fast);
@@ -846,17 +863,73 @@ function spawnObstacle(z) {
       if (i === gap || i === gap + 1) continue;
       movingRock(lerpLane('x', i / 5) + rand(-1.5, 1.5), LANE.y + rand(-2.5, 2.5), z + rand(-8, 8), rand(4.8, 5.8), vx, 0, rand(0, 3));
     }
-  } else if (roll < 0.55) {
+  } else if (roll < 0.6) {
     movingRock(lineX(), lineY(), z, rand(5.5, 8.5), pickSide() * rand(9, 13 + 6 * fast), rand(-1.5, 1.5), rand(2, 8));
-  } else if (roll < 0.75) {
+  } else if (roll < 0.78) {
     const x = lineX(), y = lineY(), sp = pickSide() * rand(8, 12 + 5 * fast);
     movingRock(x, y + rand(-2, 2), z, rand(4, 5.5), sp, rand(-1, 1), rand(2, 6));
     movingRock(x, y + rand(-2, 2), z - rand(40, 60), rand(4, 5.5), -sp, rand(-1, 1), rand(2, 6));
-  } else if (roll < 0.9) {
-    movingRock(lineX(), lineY(), z, rand(6.5, 9), rand(-5, 5), rand(-2, 2), rand(4, 10 + 14 * fast));
+  } else if (roll < 0.92) {
+    movingRock(lineX(), lineY(), z, rand(6.5, 9.5), rand(-5, 5), rand(-2, 2), rand(4, 10 + 14 * fast));
   } else {
-    trash.spawn(V(p.x + rand(-10, 10), p.y + rand(-5, 5), z), rand(1.4, 2.2), V(rand(-3, 3), rand(-1.5, 1.5), rand(14, 28)));
+    const n = 2 + Math.floor(Math.random() * 2);   // a little cluster of junk
+    for (let i = 0; i < n; i++) trash.spawn(V(p.x + rand(-10, 10), p.y + rand(-5, 5), z - i * rand(15, 25)), rand(1.4, 2.2), V(rand(-3, 3), rand(-1.5, 1.5), rand(14, 28)));
   }
+}
+function spawnShower(z, fast) {
+  const side = pickSide();
+  const n = 5 + Math.floor(Math.random() * 3);
+  const vx = -side * rand(10, 14 + 4 * fast), vy = rand(-2.5, -1);
+  const y0 = lineY();
+  for (let i = 0; i < n; i++) {
+    const x = LANE.x + side * (BOUNDS.x - 4) * (1 - (2 * i) / (n - 1));    // the stream sweeps across the lane
+    const y = clamp(y0 + rand(-2, 2), LANE.y - BOUNDS.y + 2, LANE.y + BOUNDS.y - 2);
+    const r = movingRock(x, y, z - i * rand(24, 32), rand(2.3, 3.1), vx, vy, rand(10, 16));
+    if (r) r.hp = r.maxHp = 1;
+  }
+}
+// a bonus crystal: an icy rock with a cyan glow drifting just off the ship's line. Shoot it or fly
+// into it: big points, and the cannon runs cool and twice as fast for a few seconds (the sight
+// turns cyan)
+const CRYSTAL_TINT = new THREE.Color(0.5, 1.55, 2.3);
+const GLOW_CYAN = new THREE.Color(0.25, 0.85, 1.0);
+const RAPID_TIME = 6;
+function spawnCrystal(z) {
+  const side = pickSide();
+  const x = clamp(ship.position.x + side * rand(9, 13), LANE.x - BOUNDS.x + 3, LANE.x + BOUNDS.x - 3);
+  const r = movingRock(x, lineY(), z, rand(3.8, 4.6), side * rand(2, 4), rand(-0.5, 0.5), rand(0, 3));
+  if (!r) return;
+  r.bonus = true;
+  r.hp = r.maxHp = 1;
+  r.tint.copy(CRYSTAL_TINT);
+}
+function collectCrystal(rock) {
+  addScore(150);
+  state.rapid = RAPID_TIME;
+  turret.heat = 0;
+  turret.overheated = false;
+  fx.ring(rock.pos, 26, 0.6, [0.5, 1.6, 2.2]);
+  audio.bonus();
+  buzz(25);
+}
+function spawnBreather(z) {
+  const crystalOk = campaign.t > (campaign.level === 0 ? 12 : 5) && !field.rocks.some((r) => r.alive && r.bonus);
+  if (crystalOk && Math.random() < 0.55) spawnCrystal(z);
+  else if (Math.random() < 0.5) movingRock(lineX(), lineY(), z, rand(3.5, 4.5), pickSide() * rand(5, 8), rand(-1, 1), rand(2, 5));
+  else trash.spawn(V(ship.position.x + rand(-8, 8), ship.position.y + rand(-4, 4), z), rand(1.4, 2.2), V(rand(-3, 3), rand(-1.5, 1.5), rand(14, 24)));
+}
+// The journey's rhythm: rushes of obstacles with short breathers between them, getting quicker and
+// busier on the way to the gate (and on later levels)
+const RUSH = 7, BREATHER = 3;   // seconds
+function journeyBeat() {
+  const t = campaign.t;
+  const k = clamp(t / campaign.journeyTime, 0, 1);                    // 0 .. 1 through the journey
+  const first = campaign.level === 0;
+  const warm = first ? 6 : 2.5;                                        // a gentle start
+  const rush = t > warm && (t - warm) % (RUSH + BREATHER) < RUSH;
+  const lvl = Math.min(1, campaign.level / Math.max(1, campaign.total - 1));   // 0 on level 1 .. 1 from the last level
+  const gap = rush ? THREE.MathUtils.lerp(first ? 1.9 : 1.45, first ? 1.25 : 0.85, k) * rand(0.85, 1.15) - 0.15 * lvl : rand(2.2, 2.8);
+  return { rush, gap: Math.max(0.7, gap), fast: clamp(lvl * 0.7 + k * 0.4, 0, 1) };
 }
 
 // Through a gate the ship does a stunt that fits the opening, starting just before its mouth and
@@ -924,16 +997,20 @@ function updateScenery(dt) {
     if (props.busy && room < 260) props.hurry();
   }
   if (ph === 'journey' && !director.active) journeySpotlights();
-  // the journey: asteroids placed in the flight path to dodge or shoot, and some space junk; more
-  // and harder patterns on later levels (none in the last stretch before the portal)
+  // the journey: asteroids placed in the flight path to dodge or shoot, and some space junk, in
+  // rushes with breathers between (see journeyBeat); none in the last stretch before the gate
   if (ph === 'journey' && gate.state === 'in') {
     state.hazardT = (state.hazardT ?? 1.0) - dt;
     if (state.hazardT <= 0) {
-      state.hazardT = campaign.level === 0 ? rand(1.8, 2.4) : Math.max(1.1, rand(1.5, 2.0) - campaign.level * 0.04);
+      const beat = journeyBeat();
+      state.hazardT = beat.gap;
       // always between the ship and the gate (never behind it): late ones start a little closer
       const room = ship.position.z - (gate.group.position.z + gate.radius + 80);
       const ahead = Math.min(rand(470, 540), room);
-      if (ahead > 260) spawnObstacle(ship.position.z - ahead);
+      if (ahead > 260) {
+        if (beat.rush) spawnObstacle(ship.position.z - ahead, beat.fast);
+        else spawnBreather(ship.position.z - ahead);
+      }
     }
   }
   if (ph === 'contact' && (field.liveCount || trash.liveCount)) { field.clearAll(); trash.clearAll(); }
@@ -995,9 +1072,12 @@ function collideShip() {
     fx.explosion(junk.pos, 0.9, ship.velocity, { scrap: true });
     audio.explosion(junk.pos, 0.8);
     playerDamage(8, tmp2.copy(junk.pos), true);
+    state.streak = 0;
   }
   const rock = field.overlap(ship.position, ship.radius * 0.8);
   if (!rock) return;
+  if (rock.bonus) { field.destroy(rock); collectCrystal(rock); return; }
+  state.streak = 0;
   const p = tmp2.copy(rock.pos);
   field.destroy(rock);
   fx.explosion(p, THREE.MathUtils.clamp(rock.size / 4, 0.8, 3), ship.velocity);
@@ -1017,7 +1097,7 @@ function findHazards() {
   if (state.mode !== 'play' || rig.mode === 'top') return hazards;
   const R = ship.radius * 0.8 + 1.5;
   for (const r of field.rocks) {
-    if (!r.alive || r.pos.z > ship.position.z) continue;
+    if (!r.alive || r.bonus || r.pos.z > ship.position.z) continue;
     _hzP.subVectors(r.pos, ship.position);
     _hzV.subVectors(r.vel, ship.velocity);
     const vv = _hzV.lengthSq();
@@ -1034,8 +1114,10 @@ const GLOW_GOLD = new THREE.Color(1, 0.68, 0.16);
 function rockGlows() {
   const hz = findHazards();
   const list = battlePhase() ? [] : hz.map((rock) => ({ rock, color: GLOW_RED, k: 0.75 + 0.45 * Math.sin(state.time * 10) }));
+  const crystal = battlePhase() ? null : field.rocks.find((r) => r.alive && r.bonus);
+  if (crystal) list.push({ rock: crystal, color: GLOW_CYAN, k: 0.85 + 0.35 * Math.sin(state.time * 6) });
   const l = state.locked;
-  if (!battlePhase() && l && l.owner === field && !hz.includes(l)) list.push({ rock: l, color: GLOW_GOLD, k: 0.7 });
+  if (!battlePhase() && l && l.owner === field && !hz.includes(l) && l !== crystal) list.push({ rock: l, color: GLOW_GOLD, k: 0.7 });
   field.setGlows(list);
   return hz;
 }
@@ -1067,13 +1149,15 @@ const campaignCtx = {
   sector(level) {
     const L = campaign.L;
     // the gate waits at the end of the journey, in the sector's colours (no level text anywhere)
-    gate = L.boss ? planetGate : gates[campaign.level % gates.length];
+    gate = L.boss ? planetGate : campaign.level === 3 && Math.random() < 0.5 ? gates[4] : gates[campaign.level % gates.length];
     for (const g of gates) if (g !== gate) g.hide();
     planets[0].enabled = !(gate instanceof RingGate);     // one ringed giant at a time
     gate.show(tmp.set(LANE.x, LANE.y, ship.position.z - (campaign.journeyTime - 0.4) * 123), L.group);
     state.propT = rand(0.8, 2);
-    // the UFO's visit (about 6 s) starts early enough to finish before the gate (see updateScenery)
-    state.ufoAt = campaign.level > 0 && Math.random() < 0.55 ? rand(1.2, 2.6) : -1;
+    // the UFO's visit (about 6 s) comes some time in the first half and finishes before the gate
+    // (see updateScenery)
+    state.ufoAt = campaign.level > 0 && Math.random() < 0.7 ? rand(4, campaign.journeyTime * 0.5) : -1;
+    state.rapid = 0;
     portalTube.alpha = 0;
     portalTube.exit = 0;
     state.portalPassed = false;
@@ -1114,7 +1198,7 @@ const campaignCtx = {
     const off = V(-Math.sin(yaw) * D, 0, -Math.cos(yaw) * D);
     // it warps in far out along its bearing and flies in to its spot (see Raiders.holdUpdate)
     const pos = off.clone().multiplyScalar(2.9).add(ship.position);
-    const kind = kindFor(campaign.L.group);                 // a new kind of drone each sector
+    const kind = kindFor(campaign.L.kind ?? campaign.L.group);   // L1–L2 one kind, then a new kind on L3 and L4
     const r = raiders.spawn(pos, ship.position, skill, state.time, true, kind);
     if (!r) return;
     r.hold = off;
@@ -1351,7 +1435,7 @@ function nextQuizTarget(dt) {
   if (campaign.phase !== 'boss' || !boss.active || boss.dying || boss.entry > 0.02) return null;
   state.bossHoldT += dt;
   if (Math.abs(wrapAngle(boss.holdAngle - boss.angle)) > 0.01 || state.bossHoldT < 1.0) return null;
-  const total = 7;   // four turrets, then three hits on the core
+  const total = BOSS_QUESTIONS;   // four turrets, then the core
   const index = Math.min(total, state.bossSolved + 1);
   const tr = boss.turrets.find((x) => x.alive);
   if (tr) return { kind: 'turret', obj: tr, part: tr.part, pos: tr.pos, index, total };
@@ -1433,10 +1517,12 @@ function quizSolved(target, firstTry) {
   } else {
     if (target.kind === 'turret' && target.obj.alive) onBossHit(target.part, target.pos.clone(), 99);
     if (target.kind === 'turret') dialogue.say(at(enemyLine(WARDEN, 'wardenTurret', 1.3), boss.model, boss.corePos));
-    // the core always takes exactly three right answers, however many of the volley's shots land
+    // the core always takes exactly the right answers left after the four turrets (one), however
+    // many of the volley's shots land
     if (target.kind === 'core' && !boss.dying) {
-      const hitsLeft = Math.max(0, 3 - (state.bossSolved - 4) - 1);
-      const want = Math.ceil((CORE_HP * hitsLeft) / 3);
+      const coreQs = BOSS_QUESTIONS - 4;
+      const hitsLeft = Math.max(0, coreQs - (state.bossSolved - 4) - 1);
+      const want = Math.ceil((CORE_HP * hitsLeft) / coreQs);
       if (boss.coreHp > want) onBossHit(target.part, target.pos.clone(), boss.coreHp - want);
       if (!boss.dying) dialogue.say(at(enemyLine(WARDEN, 'wardenCore', 1.3), boss.model, boss.corePos));
     }
@@ -1728,9 +1814,15 @@ function frame() {
     state.volley.next = t + 0.07;
     if (state.volley.n <= 0) state.volley = null;
   }
+  if (state.rapid > 0) {
+    state.rapid = battlePhase() ? 0 : Math.max(0, state.rapid - dt);
+    turret.heat = 0;
+    turret.overheated = false;
+  }
   if (play && input.fire && !battlePhase() && !coach.active) {
     const wasHot = turret.overheated;
     if (turret.tryFire(t, shot)) {
+      if (state.rapid > 0) turret.nextShot = t + turret.fireInterval * 0.5;
       fired = true;
       playerBolts.spawn(shot.position, shot.direction, ship.velocity, BOLT_SPEED);
       fx.muzzle(shot.position, shot.direction, ship.velocity);
@@ -1797,6 +1889,8 @@ function frame() {
   dust.object.visible = rig.mode !== 'top' && !(play && battlePhase()) && !(mode === 'launch' && (intro.stage === 'plunge' || intro.stage === 'follow' || intro.stage === 'tunnel')) && !riding();
   dust.update(camera, _dustVel.copy(ship.velocity).clampLength(0, 650));   // capped: at warp speed they became screen-wide lines
   stars.update(camera, t);
+  // none over the battles' radar or inside the black hole (ones already falling finish)
+  shootingStars.update(dt, camera, !(play && battlePhase()) && rig.mode !== 'top' && !riding() && !(mode === 'launch' && (intro.stage === 'plunge' || intro.stage === 'follow')));
   for (const p of planets) p.update(camera, t);
   blackhole.update(t);
   // up close the disk fills the view: dim it and the bloom so the shadow stays truly black
@@ -1839,7 +1933,7 @@ function frame() {
     toScreen(aim, crosshair);                             // the target X
     hud.update(dt, {
       camera, campaign, vitals, score: state.score, crosshair, markerPoint, showMarker: false, hideAim: battlePhase(),
-      turret, raiders, locked: state.locked, boss, hazards: rockGlows(),
+      turret, raiders, locked: state.locked, boss, hazards: rockGlows(), rapid: state.rapid > 0,
     });
     controls.update({ heat: turret.heat, overheated: turret.overheated });
   }
@@ -1864,7 +1958,7 @@ $('load-msg').textContent = '';
 // handy for tuning from the devtools console
 window.game = {
   THREE, scene, camera, renderer, ship, turret, rig, field, fx, raiders, boss, vitals, intro, campaign, state, input, audio, hud,
-  portal, director, blackhole, planets, quiz, angleOverlay, launch, setMode, props, gates, dialogue,
+  portal, director, blackhole, planets, quiz, angleOverlay, launch, setMode, props, gates, dialogue, shootingStars,
   get gate() { return gate; },
   debug: {
     fire(on) { input.virtual.fire = on; },
@@ -1897,12 +1991,12 @@ if (devMode()) {
     title() { restartFromStation(false); setMode('title'); },
     victory() { toPlay(); clearCombat(); victory(); },
     gameOver() { toPlay(); clearCombat(); state.lastQ = null; state.deathCause = null; gameOver(); },
-    // the level whose meteor field follows level n (the last of its sector of four), or -1
+    // the level whose meteor field follows level n (the last of its sector), or -1
     meteorLevel(n) {
       const L = campaign.levels[n];
       if (!L || L.boss) return -1;
-      const end = Math.floor(n / 4) * 4 + 3;
-      return campaign.levels[end]?.meteors ? end : -1;
+      const end = campaign.levels.findIndex((x, i) => i >= n && x.group === L.group && x.groupEnd);
+      return end >= 0 && campaign.levels[end].meteors ? end : -1;
     },
     level(n, phase) {
       toPlay();

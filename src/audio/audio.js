@@ -315,6 +315,24 @@ export class AudioEngine {
   }
 
   // right answer: bright rising chord
+  // rocks broken in a row: a short bright blip that climbs a whole tone with each one
+  streak(n) {
+    if (!this.ready() || !this.limit('streak', 60)) return;
+    const t = this.ctx.currentTime;
+    const o = this.out(0.1);
+    const f = 523 * Math.pow(2, (Math.min(n, 13) - 2) / 6);
+    this.osc('triangle', f, f * 1.03, 0.09, 0.5, o, t);
+  }
+
+  // a bonus crystal: a quick sparkling run up and a rising sweep
+  bonus() {
+    if (!this.ready()) return;
+    const t = this.ctx.currentTime;
+    const o = this.out(0.28);
+    [880, 1175, 1568, 2093].forEach((f, i) => this.osc('sine', f, f, 0.16, 0.5, o, t + i * 0.05));
+    this.osc('triangle', 440, 1760, 0.38, 0.22, o, t);
+  }
+
   correct() {
     if (!this.ready()) return;
     const t = this.ctx.currentTime;
