@@ -4,7 +4,9 @@ import * as THREE from 'three';
 // is dimmed except one or two holes around what is being explained (on-screen controls, or a thing
 // in the 3D world such as a rock or a gate), so only that stays bright (no outline drawn round it;
 // the control itself pulses gently, see .spot), and a short line sits beside it. It goes on by
-// itself once the line has been read; a tap, Space or Enter skips ahead.
+// itself once the line has been read; a tap, Space or Enter skips ahead. Like a real game's
+// tutorial, a tap on the highlighted control itself goes through to it (FIRE fires, the joystick
+// steers, an answer is picked) and the tutorial moves on; a tap anywhere else only skips ahead.
 //
 // show(step, onDone, seconds): step = { text, focus: [css selectors], world: [() => ({ pos, radius })] }
 
@@ -32,7 +34,20 @@ export class Coach {
     this.step = null;
     this.onDone = null;
     this.shownAt = 0;
-    root.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.advance(); });
+    // the layer lets taps through (see .coach in the CSS) and sorts them out here, before anything
+    // else sees them: a tap on a highlighted control reaches it, any other tap is kept from the game
+    this.swallow = false;
+    const keep = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
+    addEventListener('pointerdown', (e) => {
+      this.swallow = false;                              // a kept tap that never became a click
+      if (!this.step || e.target.closest?.('#devpanel')) return;
+      if ((this.step.focus || []).some((sel) => e.target.closest?.(sel))) { this.advance(true); return; }
+      keep(e);
+      this.swallow = true;
+      this.advance();
+    }, true);
+    // ...along with the click that follows a kept tap (the pause button and others act on click)
+    addEventListener('click', (e) => { if (this.swallow) { this.swallow = false; keep(e); } }, true);
     addEventListener('keydown', (e) => {
       if (this.step && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); this.advance(); }
     });
@@ -54,11 +69,12 @@ export class Coach {
     document.body.classList.add('coaching');
   }
 
-  advance() {
-    if (!this.step || performance.now() - this.shownAt < MIN_TIME) return;
+  // used: the player tapped the control being explained, so there is nothing left to wait for
+  advance(used = false) {
+    if (!this.step || (!used && performance.now() - this.shownAt < MIN_TIME)) return;
     const done = this.onDone;
     this.hide();
-    done?.();
+    done?.(used);
   }
 
   hide() {
@@ -105,16 +121,39 @@ export class Coach {
       u = u ? { x0: Math.min(u.x0, b.x), y0: Math.min(u.y0, b.y), x1: Math.max(u.x1, b.x + b.w), y1: Math.max(u.y1, b.y + b.h) }
         : { x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h };
     });
-    // the line sits beside the holes: above them if they are low on the screen, else below
+    // the line sits beside the holes: above them if they are low on the screen, else below; if that
+    // would cover the angle diagram (this.avoid), the other side, or else up where the question
+    // bar sits (the bar hides during a tutorial)
     const cw = this.card.offsetWidth, ch = this.card.offsetHeight, m = 14;
-    let x = W / 2 - cw / 2, y = H * 0.3;
+    const fitX = (x) => Math.min(W - m - cw, Math.max(m, x));
+    const spots = [];
     if (u) {
-      const below = (u.y0 + u.y1) / 2 < H * 0.5;
-      x = (u.x0 + u.x1) / 2 - cw / 2;
-      y = below ? u.y1 + 20 : u.y0 - 20 - ch;
-      if (y < m || y + ch > H - m) y = Math.min(H - m - ch, Math.max(m, H * 0.3));
+      const below = (u.y0 + u.y1) / 2 < H * 0.5, cx = fitX((u.x0 + u.x1) / 2 - cw / 2);
+      for (const b of [below, !below]) {
+        const y = b ? u.y1 + 20 : u.y0 - 20 - ch;
+        if (y >= m && y + ch <= H - m) spots.push({ x: cx, y });
+      }
     }
-    x = Math.min(W - m - cw, Math.max(m, x));
-    this.card.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    const bar = document.getElementById('quiz-prompt')?.getBoundingClientRect();
+    spots.push({ x: fitX(W / 2 - cw / 2), y: bar && bar.height ? bar.top : 58 });
+    if (u) spots.push({ x: fitX((u.x0 + u.x1) / 2 - cw / 2), y: Math.min(H - m - ch, Math.max(m, H * 0.3)) });
+    else spots.push({ x: fitX(W / 2 - cw / 2), y: H * 0.3 });
+    const circles = this.avoid?.() || [];
+    const cost = (p, i) => {
+      let c = i * 0.01;                                    // all else equal, the earlier spot
+      for (const o of circles) {                           // the share of the card on the diagram
+        let n = 0;
+        for (let a = 0; a < 10; a++) for (let b = 0; b < 4; b++) {
+          const px = p.x + ((a + 0.5) / 10) * cw, py = p.y + ((b + 0.5) / 4) * ch;
+          if ((px - o.x) ** 2 + (py - o.y) ** 2 < o.r * o.r) n++;
+        }
+        c += n / 4;
+      }
+      for (const h of boxes) if (h && p.x < h.x + h.w && p.x + cw > h.x && p.y < h.y + h.h && p.y + ch > h.y) c += 20;
+      return c;
+    };
+    let best = spots[0], bestCost = Infinity;
+    spots.forEach((p, i) => { const c = cost(p, i); if (c < bestCost) { bestCost = c; best = p; } });
+    this.card.style.transform = `translate(${best.x.toFixed(1)}px, ${best.y.toFixed(1)}px)`;
   }
 }

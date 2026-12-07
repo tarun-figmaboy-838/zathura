@@ -271,6 +271,12 @@ const director = new Director(rig);
 // tutorial spotlights: the game freezes, everything but the thing explained dims, a tap goes on
 const coach = new Coach();
 director.coach = coach;
+// the tutorial's line keeps off the angle diagram (its ring, a little wider for the tick marks)
+coach.avoid = () => {
+  if (!angleOverlay.on || !angleOverlay.ringPx) return null;
+  tmp.copy(quizCenter).project(camera);
+  return [{ x: (tmp.x * 0.5 + 0.5) * innerWidth, y: (-tmp.y * 0.5 + 0.5) * innerHeight, r: angleOverlay.ringPx + 8 }];
+};
 // a spotlight starts once the camera has settled and its controls are fully on screen
 director.ready = (s) => rig.t >= 0.98 && (s.focus || []).every((sel) => {
   const r = document.querySelector(sel)?.getBoundingClientRect();
@@ -1414,9 +1420,16 @@ function camBoss(o) {
   o.up.set(0, 1, 0);
   o.fov = 50;
 }
-// straight down onto the ship's cannon, close
+// straight down onto the ship's cannon, close: as close as it can while the arcs and their angle
+// labels still fit between the narration box and the answers (closer put the box over them)
 function camCannon(o) {
-  o.pos.copy(quizCenter).add(tmp.set(0, 36 * rig.topZoom, 8 * rig.topZoom));
+  const H = innerHeight, cy = H / 2;
+  const box = $('narrate').getBoundingClientRect(), opts = document.querySelector('#quiz .quiz-options').getBoundingClientRect();
+  const top = box.height ? box.bottom : 112, bottom = opts.height ? opts.top : H;
+  const free = Math.max(40, Math.min(cy - top, bottom - cy) - 10);                 // px from the centre
+  const reach = angleOverlay.u.uR.value + 6;                                       // the arcs + their labels, world units
+  const h = clamp((reach * H) / (2 * TAN_HALF_FOV * free), 36 * rig.topZoom, topHeight(camera.aspect) * rig.topZoom);
+  o.pos.copy(quizCenter).add(tmp.set(0, h, h * 0.22));
   o.target.copy(quizCenter);
   o.up.set(0, 1, 0);
   o.fov = 52;

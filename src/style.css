@@ -329,7 +329,9 @@ body.narrating .quiz-prompt, body.narrating #banner { opacity: 0 !important; }
 
 /* tutorial spotlight (ui/coach.js): the game is frozen; everything is dimmed except the holes round
    what is being explained, which stays bright (no outline), and the line sits beside it */
-.coach { position: fixed; inset: 0; z-index: 8; display: none; touch-action: none; cursor: pointer; }
+/* taps pass through the layer: coach.js keeps them from the game unless they land on the control
+   being explained, which then works as usual */
+.coach { position: fixed; inset: 0; z-index: 8; display: none; touch-action: none; cursor: pointer; pointer-events: none; }
 .coach.show { display: block; animation: coach-in 0.25s ease both; }
 @keyframes coach-in { from { opacity: 0; } }
 .coach .dim { position: absolute; inset: 0; width: 100%; height: 100%; }

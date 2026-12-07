@@ -78,7 +78,9 @@ export class Director {
       s.onStart?.();
       s.time = 0;
       this.onText?.(s);                              // the co-pilot reads it (sets s.time to the voice's length)
-      this.coach.show(s, () => this.next(), Math.max(2.8, (s.time || 0) + 0.8));
+      // the player used the control it showed: a short moment of play (their shot flies, the ship
+      // turns) before the next spotlight freezes the game again
+      this.coach.show(s, (used) => { if (used) s.time = this.t + 1.2; else this.next(); }, Math.max(2.8, (s.time || 0) + 0.8));
       return;
     }
     if (s.cam) {
