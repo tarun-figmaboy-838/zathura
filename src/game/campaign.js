@@ -1,12 +1,15 @@
 import { rand } from '../core/math.js';
 
-// The levels come from Angle Hunt (angle-game.vercel.app): four of its hand-made levels (the Warden
-// asks "mastery" questions built the same way). Every level is one target: a known angle, a rule and four
+// The levels come from Angle Hunt (angle-game.vercel.app): its hand-made levels, and two more built the same way
+// for complementary and supplementary angles, which the lesson teaches first (the Warden asks "mastery" questions
+// built the same way). Every level is one target: a known angle, a rule and four
 // answers (the right one plus Angle Hunt's traps: the known angle itself, 180°, 360° − answer,
 // ±20°, double the known angle). Every wrong answer is at least MISS° from the right one: the raider
 // is about 8–10° wide as seen from the cannon, so a wrong shot always visibly misses it.
-//   linear    a linear pair: the two angles on a straight line add up to 180°   (? = 180 − known)
-//   opposite  vertically opposite angles are equal                             (? = known)
+//   complement     complementary angles: the two parts of a right angle add up to 90°   (? = 90 − known)
+//   supplementary  supplementary angles add up to 180° (shown on a straight line)       (? = 180 − known)
+//   linear         a linear pair: the two angles on a straight line add up to 180°      (? = 180 − known)
+//   opposite       vertically opposite angles are equal                                (? = known)
 const HUNT = [
   { known: 76, rule: 'linear', options: [76, 104, 124, 80] },
   { known: 68, rule: 'opposite', options: [68, 112, 136, 180] },
@@ -16,8 +19,11 @@ const HUNT = [
   { known: 152, rule: 'linear', options: [28, 152, 180, 332] },
   { known: 47, rule: 'opposite', options: [47, 94, 133, 180] },
   { known: 101, rule: 'linear', options: [79, 101, 180, 281] },
+  { known: 34, rule: 'complement', options: [34, 56, 76, 146] },      // traps: the known angle, 180° − known, ±20°
+  { known: 58, rule: 'supplementary', options: [32, 58, 122, 180] },  // traps: 90° − known, the known angle, 180°
 ];
-export const RULE_NAMES = { linear: 'Linear pair', opposite: 'Opposite angles' };
+export const RULE_NAMES = { complement: 'Complementary angles', supplementary: 'Supplementary angles', linear: 'Linear pair', opposite: 'Opposite angles' };
+const RULES = ['complement', 'supplementary', 'linear', 'opposite'];
 const MISS = 16;   // degrees: the smallest gap between a wrong answer and the right one
 
 function shuffle(list, r) {
@@ -29,14 +35,21 @@ function shuffle(list, r) {
   return a;
 }
 
-// Angle Hunt's mastery generator: a random rule, a known angle of 25–155° (never right at 90°)
-// and the same kinds of trap answers
+// Angle Hunt's mastery generator: a random rule of the four, a known angle of 25–155° (never right at 90°;
+// for complementary angles 20–70°, never near 45°, where x would be the same size) and the same kinds of trap answers
 export function masteryLevel(r = Math.random) {
-  const rule = r() < 0.5 ? 'linear' : 'opposite';
-  let known = 25 + Math.floor(r() * 131);
-  if (Math.abs(known - 90) < 3) known += 7;
-  const ans = rule === 'linear' ? 180 - known : known;
-  const traps = [known, 180 - known, 180, 360 - ans, ans + 20, ans - 20, known * 2]
+  const rule = RULES[Math.floor(r() * RULES.length)];
+  let known;
+  if (rule === 'complement') {
+    known = 20 + Math.floor(r() * 51);
+    if (Math.abs(known - 45) < 8) known += 12;
+  } else {
+    known = 25 + Math.floor(r() * 131);
+    if (Math.abs(known - 90) < 3) known += 7;
+  }
+  const ans = answerOf({ rule, known });
+  const traps = (rule === 'complement' ? [known, 180 - known, 90, 90 + ans, ans + 20, ans - 20]
+    : [known, 180 - known, 180, 360 - ans, ans + 20, ans - 20, known * 2, 90 - known])
     .filter((p) => p > 0 && p < 360 && Math.abs(p - ans) >= MISS);
   const set = [ans];
   for (const p of shuffle(traps, r)) {
@@ -48,15 +61,15 @@ export function masteryLevel(r = Math.random) {
 }
 
 // the answer of a level: the angle the cannon must turn from its line onto the target
-export const answerOf = (lv) => (lv.rule === 'linear' ? 180 - lv.known : lv.known);
+export const answerOf = (lv) => (lv.rule === 'opposite' ? lv.known : lv.rule === 'complement' ? 90 - lv.known : 180 - lv.known);
 
-// The run: 4 levels in two sectors of two (the straight-line rule, then opposite angles), then the
-// Warden: 9 angle questions in all (one per level, five for the Warden). A long journey through the
+// The run: 4 levels in two sectors of two (complementary and supplementary angles, as the lesson starts, then
+// opposite angles), then the Warden, whose questions mix all four rules (the linear pair is asked there): 9 angle questions in all (one per level, five for the Warden). A long journey through the
 // asteroid belt to a gate comes before every level; each sector ends with a meteor field.
 //   hunt: which Angle Hunt level   kind: which drone   journey: seconds of flying to the gate
 const PLAN = [
-  { hunt: 0, group: 0, kind: 0, skill: 0, journey: 28 },   // 76° on a line      (x = 104°)
-  { hunt: 2, group: 0, kind: 0, skill: 0, journey: 30 },   // 118° on a line     (x = 62°)
+  { hunt: 8, group: 0, kind: 0, skill: 0, journey: 28 },   // 34° in a right angle  (x = 56°)
+  { hunt: 9, group: 0, kind: 0, skill: 0, journey: 30 },   // 58° supplementary     (x = 122°)
   { hunt: 1, group: 1, kind: 1, skill: 1, journey: 30 },   // 68° opposite       (x = 68°)
   { hunt: 4, group: 1, kind: 2, skill: 2, journey: 32 },   // 113° opposite      (x = 113°)
 ];

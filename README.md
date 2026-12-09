@@ -47,8 +47,8 @@ ship (the hull stops at 15%), and the ship is repaired as it flies through the g
 battles decide a level. Along the way a few satellites and small outposts drift by off to the
 sides, and now and then a friendly UFO flies alongside for a few seconds: the little green alien in
 its dome waves and says hello ("Hey!", "Nice ship!"), then zips off with a goodbye. They cannot be
-shot or locked onto (`src/world/props.js`). The levels come in two sectors of two (straight-line
-angles, then opposite angles); each sector ends with a meteor field (16, then 20 meteors). After the
+shot or locked onto (`src/world/props.js`). The levels come in two sectors of two (complementary
+and supplementary angles, then opposite angles); each sector ends with a meteor field (16, then 20 meteors). After the
 second sector comes the boss, the
 Warden: a monster of a virus drone (still a machine), drawn big: a dark armoured ball of blade spikes
 with glowing red seams, two swept-back horns, one huge red eye with a slit pupil under angry brows
@@ -106,9 +106,9 @@ the game-over card quietly shows the rule to remember.
 
 | Levels | Rules (Angle Hunt) |
 |---|---|
-| L1–L2 | Hand-made linear pairs: angles on a straight line add up to 180° (76° → x = 104°, 118° → x = 62°) |
+| L1–L2 | Complementary, then supplementary angles, as the lesson teaches them first: the two parts of a right angle add up to 90° (34° → x = 56°); supplementary angles, shown on a straight line, add up to 180° (58° → x = 122°) |
 | L3–L4 | Hand-made vertically opposite angles: they are equal (68°, 113°) |
-| Warden | 5 questions: its 4 turrets, then its core (1 hit); every target is a mastery question (either rule, new random angles every run) |
+| Warden | 5 questions: its 4 turrets, then its core (1 hit); every target is a mastery question (any of the four rules: complementary, supplementary, linear pair, opposite; new random angles every run) |
 
 Stars are counted per sector (every target hit on the first try = 3, at least 60% = 2, otherwise
 1) but only shown at the end: the victory screen rates the whole run out of 3 stars.

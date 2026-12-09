@@ -7,7 +7,10 @@
 //
 //  opposite   two lines cross at the ship; the angle opposite "x" is given   (x = given)
 //  linear     R and its extension form a straight line; the angle next to "x" is given   (x = 180 - given)
-//  complement R and a perpendicular P form a right angle; the other part is given   (x = 90 - given)
+//  supplementary  drawn as linear (two angles on a straight line), asked as supplementary angles: they add up to
+//             180°   (x = 180 - given)
+//  complement R and a perpendicular P form a right angle; the other part is given; complementary angles add up to
+//             90°   (x = 90 - given)
 //  point      R, T and a third ray X go all the way round; the other two angles are given (x = 360 - b - c)
 //  triangle   the ship, a point on R and a point on T make a triangle; its other two angles are
 //             given (x = 180 - b - c)
@@ -18,7 +21,8 @@ const pick = (arr, r) => arr[Math.floor(r() * arr.length)];
 export const HINTS = {
   opposite: 'Opposite angles are equal',
   linear: 'Angles on a straight line add up to 180°',
-  complement: 'The two parts add up to 90°',
+  supplementary: 'Supplementary angles add up to 180°',
+  complement: 'Complementary angles add up to 90°',
   point: 'Angles around a point add up to 360°',
   triangle: 'Angles in a triangle add up to 180°',
 };
@@ -47,7 +51,7 @@ export function makeQuestion(tYaw, type, r = Math.random, level = null) {
     q.prompt = 'Find x';
     q.hint2 = `x is opposite the ${q.given}° angle, and opposite angles are equal`;
     q.explain = `Opposite angles are equal: ${answer}°`;
-  } else if (type === 'linear') {
+  } else if (type === 'linear' || type === 'supplementary') {
     q.given = 180 - answer;
     q.known = { from: tYaw, sweep: s * (Math.PI - A) };
     q.prompt = 'Find x';
@@ -102,7 +106,7 @@ function makeOptions(answer, given, type, r, given2 = 0) {
   // every option is a multiple of 5, like the real answer, so no option gives itself away
   const add = (v) => { v = Math.round(v / 5) * 5; if (wrong.length < 3 && ok(v)) wrong.push(v); };
   const mistakes = type === 'opposite' ? [180 - answer, 90 - answer]
-    : type === 'linear' ? [given, Math.abs(90 - given), 90 - answer]
+    : type === 'linear' || type === 'supplementary' ? [given, Math.abs(90 - given), 90 - answer]
     : type === 'complement' ? [given, 180 - answer, 90 + answer]
     : type === 'point' ? [Math.abs(180 - given - given2), 360 - given - given2 - 90, given]   // forgot it is 360, not 180
     : [given + given2, 180 - given, 180 - given2];                                         // triangle

@@ -205,7 +205,7 @@ export class AngleOverlay {
     u.uRing.value = len;
     u.uTLen.value = tLen;
     this.retract = false;
-    u.uExtR.value = q.type === 'opposite' || q.type === 'linear' ? 1 : 0;   // the straight line through the ship
+    u.uExtR.value = q.type === 'opposite' || q.type === 'linear' || q.type === 'supplementary' ? 1 : 0;   // the straight line through the ship
     u.uExtT.value = q.type === 'opposite' ? 1 : 0;
     u.uAxis.value = q.rYaw;
     u.uT.value = q.tYaw;

@@ -1280,7 +1280,8 @@ function computeAim() {
 const RULE_REMINDERS = {
   linear: 'Angles on a straight line add up to 180°.',
   opposite: 'Vertically opposite angles are equal.',
-  complement: 'The two parts of a right angle add up to 90°.',
+  supplementary: 'Supplementary angles add up to 180°.',
+  complement: 'Complementary angles add up to 90°.',
   point: 'Angles around a point add up to 360°.',
   triangle: 'The angles in a triangle add up to 180°.',
 };
