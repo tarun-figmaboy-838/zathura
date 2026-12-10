@@ -104,7 +104,6 @@ body.warping #hud, body.warping #controls { opacity: 0; }
   white-space: nowrap; background: rgba(255, 90, 79, 0.2); border: 1px solid rgba(255, 90, 79, 0.55); color: #ffd7d3; }
 #alert.show { opacity: 1; }
 #alert.info { background: rgba(111, 227, 255, 0.15); border-color: rgba(111, 227, 255, 0.5); color: #dff8ff; }
-#alert.warn { background: rgba(255, 181, 71, 0.18); border-color: rgba(255, 181, 71, 0.55); color: #ffeccc; }
 
 .offscreen { position: absolute; left: 0; top: 0; width: 0; height: 0; margin: -7px 0 0 -7px; border-left: 7px solid transparent;
   border-right: 7px solid transparent; border-bottom: 13px solid var(--danger); filter: drop-shadow(0 0 5px rgba(255, 90, 79, 0.8)); }

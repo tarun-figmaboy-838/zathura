@@ -140,16 +140,15 @@ const SHIP_LINES = {
   ],
 };
 
-// per kind (see src/enemies/droneKinds.js): callsigns, its own lines, and the co-pilot's first look
+// per kind (see src/enemies/droneKinds.js): callsigns and its own lines
 const KINDS = {
-  drone: { names: DRONE_NAMES, lines: {}, intro: 'Virus drone incoming! It shoots at your ship.' },
-  phage: { names: PHAGE_NAMES, lines: PHAGE_LINES, intro: 'New drone: the Phage! It walks on six legs.' },
-  swarm: { names: SWARM_NAMES, lines: SWARM_LINES, intro: 'New drone: the Swarm! Three drones in one.' },
-  raider: { names: SHIP_NAMES, lines: {}, intro: 'Raider incoming! It shoots at your ship.' },
+  drone: { names: DRONE_NAMES, lines: {} },
+  phage: { names: PHAGE_NAMES, lines: PHAGE_LINES },
+  swarm: { names: SWARM_NAMES, lines: SWARM_LINES },
+  raider: { names: SHIP_NAMES, lines: {} },
 };
 const kindOf = (kind) => KINDS[kind] || KINDS[ENEMY_FACE];
 export const raiderName = (kind = ENEMY_FACE) => pick(`name:${kind}`, kindOf(kind).names);
-export const enemyIntro = (kind = ENEMY_FACE) => kindOf(kind).intro;
 export const ENEMY_CALLSIGN = ENEMY_LOOK === 'ship' ? 'RAIDER' : 'DRONE';   // when a callsign is missing
 export const WARDEN = 'THE WARDEN';
 
