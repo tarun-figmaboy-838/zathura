@@ -137,8 +137,8 @@ The game has to be served over http. Opening `index.html` directly won't load th
 `serve.py` tells the browser not to cache, so a normal reload always runs the latest code. With a
 plain `python3 -m http.server`, reload with Cmd/Ctrl+Shift+R after changing files.
 
-Use a recent Chrome, Edge, Firefox or Safari. You need an internet connection, because the Three.js engine
-and fonts load from public CDNs.
+Use a recent Chrome, Edge, Firefox or Safari. No internet connection is needed: the Three.js engine
+(`src/vendor/three/`, version 0.170.0, only the files the game uses) and the fonts (`assets/fonts/`) ship with the game.
 
 ## Deploy (Vercel)
 
@@ -181,6 +181,7 @@ button shows the cannon's heat. In the angle battles the controls hide and the a
 ```
 index.html        page, HUD and on-screen controls
 src/              game code (Three.js ES modules)
+assets/fonts/     Lilita One, Inter, Fredoka and Orbitron (.woff2, Latin set; src/fonts.css)
 assets/models/    ship, raider, boss, station and asteroid models (.glb, normals and colours stored compactly)
 assets/ui/        title, cockpit, button art and character portraits, all WebP (made with Figma AI; the answer capsules are drawn in CSS after the POLYGON kit)
 assets/vo/        the voice lines (.m4a: AAC plays in every browser, Safari included) and manifest.json
