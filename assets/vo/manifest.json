@@ -15,7 +15,6 @@
   "319f1708",
   "31a449b4",
   "34ede49d",
-  "35b07a02",
   "36dbce5e",
   "3c7b6cf7",
   "3d601b64",
@@ -46,6 +45,7 @@
   "7e380f6f",
   "83d4003c",
   "89af518b",
+  "8b2aa153",
   "8c508200",
   "8c91f15e",
   "8d685ffe",
@@ -81,7 +81,7 @@
   "cb7fd8da",
   "cc6ade00",
   "ceee2228",
-  "cf0a148d",
+  "cf0a9197",
   "d2037f59",
   "d26c626f",
   "d78f5017",
@@ -416,10 +416,10 @@
    "text": "Nooo! Not my shiny paint job!",
    "seconds": 2.91
   },
-  "cf0a148d": {
+  "cf0a9197": {
    "who": "raider",
-   "text": "I'm telling my mom!",
-   "seconds": 2.09
+   "text": "I'm telling my mum!",
+   "seconds": 1.98
   },
   "2b2bea1f": {
    "who": "raider",
@@ -501,10 +501,10 @@
    "text": "Mwahaha! My turrets are laughing at you!",
    "seconds": 4.71
   },
-  "35b07a02": {
+  "8b2aa153": {
    "who": "warden",
-   "text": "Is that the best your school can teach?",
-   "seconds": 3.55
+   "text": "Wrong angle! Did you even measure?",
+   "seconds": 3.52
   },
   "41e03600": {
    "who": "warden",

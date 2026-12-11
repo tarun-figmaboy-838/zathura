@@ -121,7 +121,7 @@ const SHIP_LINES = {
   ],
   raiderHit: [
     'Nooo! Not my shiny paint job!',
-    "I'm telling my mom!",
+    "I'm telling my mum!",
     'No fair! You used MATHS!',
     "I'll be back! ...In tiny pieces.",
     'Eject! EJECT! Where is the eject button?!',
@@ -162,7 +162,7 @@ const POOLS = {
     'Wrong! The Warden is never wrong.',
     'Pathetic! Try harder, little pilot.',
     'Mwahaha! My turrets are laughing at you!',
-    'Is that the best your school can teach?',
+    'Wrong angle! Did you even measure?',
   ],
   wardenTurret: [
     'My turret! I just had it polished!',

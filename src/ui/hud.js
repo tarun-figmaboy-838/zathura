@@ -91,7 +91,7 @@ export class Hud {
     if (showBoss) {
       this.boss.fill.style.width = `${b.integrity * 100}%`;
       const exposed = b.phase === 'core';
-      this.text('bstate', this.boss.state, b.dying ? 'Breaking up' : exposed ? 'Core exposed' : `${b.turretsLeft} turrets`);
+      this.text('bstate', this.boss.state, b.dying ? 'Breaking up' : exposed ? 'Core exposed' : `${b.turretsLeft} turret${b.turretsLeft === 1 ? '' : 's'}`);
       this.boss.state.classList.toggle('exposed', exposed);
     }
     this.text('score', this.el.score, fmt(ctx.score));

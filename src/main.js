@@ -142,7 +142,7 @@ try {
       .map((n) => loader.loadAsync(`assets/models/${n}.glb`)),
   );
 } catch (err) {
-  $('load-msg').textContent = `Could not load models (${err.message}). Serve this folder over http.`;
+  $('load-msg').textContent = `Could not load models (${err.message}). Reload the page.`;
   throw err;
 }
 
