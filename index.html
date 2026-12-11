@@ -28,11 +28,11 @@
       }
       addEventListener('error', function (e) {
         var el = e.target;
-        if (e.message) fail('Could not start (' + e.message + '). Reload with Cmd+Shift+R.');
-        else if (el && el.tagName === 'SCRIPT') fail('The game files did not load. Start it with start.command.');
+        if (e.message) fail('Could not start (' + e.message + '). Reload the page.');
+        else if (el && el.tagName === 'SCRIPT') fail('The game files did not load. Reload the page.');
       }, true);
       addEventListener('unhandledrejection', function (e) {
-        if (!window.game) fail('Could not start (' + ((e.reason && e.reason.message) || e.reason) + '). Reload with Cmd+Shift+R.');
+        if (!window.game) fail('Could not start (' + ((e.reason && e.reason.message) || e.reason) + '). Reload the page.');
       });
     })();
   </script>

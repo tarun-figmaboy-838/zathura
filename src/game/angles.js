@@ -19,7 +19,7 @@ const DEG = Math.PI / 180;
 const pick = (arr, r) => arr[Math.floor(r() * arr.length)];
 
 export const HINTS = {
-  opposite: 'Opposite angles are equal',
+  opposite: 'Vertically opposite angles are equal',
   linear: 'Angles on a straight line add up to 180°',
   supplementary: 'Supplementary angles add up to 180°',
   complement: 'Complementary angles add up to 90°',
@@ -49,8 +49,8 @@ export function makeQuestion(tYaw, type, r = Math.random, level = null) {
     q.given = answer;
     q.known = { from: rYaw + Math.PI, sweep: s * A };
     q.prompt = 'Find x';
-    q.hint2 = `x is opposite the ${q.given}° angle, and opposite angles are equal`;
-    q.explain = `Opposite angles are equal: ${answer}°`;
+    q.hint2 = `x is vertically opposite the ${q.given}° angle, and vertically opposite angles are equal`;
+    q.explain = `Vertically opposite angles are equal: ${answer}°`;
   } else if (type === 'linear' || type === 'supplementary') {
     q.given = 180 - answer;
     q.known = { from: tYaw, sweep: s * (Math.PI - A) };

@@ -22,7 +22,7 @@ const HUNT = [
   { known: 34, rule: 'complement', options: [34, 56, 76, 146] },      // traps: the known angle, 180° − known, ±20°
   { known: 58, rule: 'supplementary', options: [32, 58, 122, 180] },  // traps: 90° − known, the known angle, 180°
 ];
-export const RULE_NAMES = { complement: 'Complementary angles', supplementary: 'Supplementary angles', linear: 'Linear pair', opposite: 'Opposite angles' };
+export const RULE_NAMES = { complement: 'Complementary angles', supplementary: 'Supplementary angles', linear: 'Linear pair', opposite: 'Vertically opposite angles' };
 const RULES = ['complement', 'supplementary', 'linear', 'opposite'];
 const MISS = 16;   // degrees: the smallest gap between a wrong answer and the right one
 
